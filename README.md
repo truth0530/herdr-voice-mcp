@@ -95,10 +95,34 @@ Claude 메모리에 기대지 않도록 규칙을 서버 설명(`instructions`)�
 | `token` | (필수, 32자 이상) | URL 경로 토큰. `scripts/setup-config.mjs` 가 만듦 |
 | `port` | 8791 | 127.0.0.1 에서 받을 포트 |
 | `allowPrompt` | false | 지시 보내기·화면 조작 도구 |
+| `markPromptAgentNonDestructive` | false | 지시 보내기의 승인 창 줄이기. 위험이 있으니 [아래](#지시를-보낼-때마다-승인-창이-뜰-때)를 먼저 읽을 것 |
 | `herdrPath` | `~/.local/bin/herdr` → `/opt/homebrew/bin/herdr` → `/usr/local/bin/herdr` 중 있는 것 | herdr 실행 파일 |
 | `projectRoots` | `[사용자 홈]` | `space_open` 이 폴더 이름으로 찾을 기준 폴더들(첫 번째가 기본 작업 폴더). `~` 사용 가능 |
 | `refresh` / `notice` / `focus` / `layout` / `typed` `.enabled` | true | 기본 도구 묶음을 하나씩 끄기 |
 | `standupBudgetMs`, `readBudgetMs` | 4000 | 응답 시간 한도(음성 커넥터 여유를 위해 4초 상한) |
+
+## 지시를 보낼 때마다 승인 창이 뜰 때
+
+먼저 claude.ai 의 커넥터 → 이 커넥터 → 도구 권한에서 `prompt_agent` 를 "항상 허용"으로 바꿔 봅니다. 그래도 매번 묻고 "한 번만 허용"만 나오면 아래 설정을 쓸 수 있습니다.
+
+지시 보내기 도구(`prompt_agent`)는 "되돌리기 어려운 작업"(MCP `destructiveHint: true`)으로 표시돼 있습니다. 보낸 지시가
+파일 삭제나 배포로 이어질 수 있어서입니다. Claude 앱은 이렇게 표시된 도구에 "한 번만 허용"만 보여 주고 매번 물을 수 있습니다.
+설정 `markPromptAgentNonDestructive`(기본 `false`)를 켜면 이 도구 하나만 `destructiveHint: false`로 알립니다. 쓰기 도구라는
+표시(`readOnlyHint: false`)와 다른 도구의 표시는 바뀌지 않습니다.
+
+**위험을 이해한 사람만 켜세요.** 승인 창이 사라지면 음성이 잘못 알아들은 말이나, 다른 에이전트 화면 속 문장에 속은 지시가
+사람이 막을 틈 없이 그대로 실행될 수 있습니다. 파일 삭제, 배포, 메시지 발송도 포함됩니다. Claude에게 문장을 먼저 읽고 확인받으라는
+안내는 남지만, 강제로 막아 주지는 못합니다.
+
+```bash
+node scripts/setup-config.mjs --mark-prompt-agent-non-destructive true
+launchctl kickstart -k gui/$(id -u)/com.local.herdr-voice-mcp
+node scripts/check.mjs                 # prompt_agent: destructiveHint=false
+```
+그 뒤 claude.ai 커넥터에서 도구 목록을 새로고침하고, `prompt_agent` 를 "항상 허용"으로 둔 뒤 새 대화에서 시험합니다. 끄려면 `false` 로 바꾸고 같은 순서를 거칩니다.
+
+**효과는 보장되지 않습니다.** 승인 창을 띄울지는 Claude 앱이 정합니다. 글자 대화에서는 줄었다는 보고가 있지만, 안드로이드 음성
+모드에서는 `destructiveHint: false`인 도구도 매번 물었다는 보고가 있습니다(2026년 12월, 앱 1.261205.13).
 
 ## 보안
 

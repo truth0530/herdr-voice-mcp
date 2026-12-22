@@ -1,6 +1,6 @@
 {
   "name": "herdr-voice-mcp",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "private": true,
   "description": "Claude 앱(음성·글자) 커스텀 커넥터로 herdr 안의 코딩 에이전트를 조회·지시·정리하는 원격 MCP 서버 (macOS)",
   "type": "module",
@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node --test test/voice.test.mjs test/sleep.test.mjs test/bridge.test.mjs test/wifi.test.mjs test/needs.test.mjs test/ovis.test.mjs test/approve.test.mjs test/refresh.test.mjs test/notice.test.mjs test/progress.test.mjs test/focus.test.mjs test/typed.test.mjs test/layout.test.mjs test/control.test.mjs test/checkbox.test.mjs test/extensions.test.mjs test/ro.test.mjs test/open_items.test.mjs"
+    "test": "node --test test/voice.test.mjs test/sleep.test.mjs test/bridge.test.mjs test/wifi.test.mjs test/needs.test.mjs test/ovis.test.mjs test/approve.test.mjs test/refresh.test.mjs test/notice.test.mjs test/progress.test.mjs test/focus.test.mjs test/typed.test.mjs test/layout.test.mjs test/control.test.mjs test/checkbox.test.mjs test/extensions.test.mjs test/hints.test.mjs test/ro.test.mjs test/open_items.test.mjs"
   },
   "license": "MIT",
   "dependencies": {

@@ -43,6 +43,8 @@ try {
   const lt = await req("tools/list", {}, "2025-11-25");
   const names = (lt.data.result?.tools || []).map((t) => t.name);
   show("구형 tools/list", lt, lt.data.result ? `${names.length}개: ${names.join(", ")}` : undefined);
+  const pa = (lt.data.result?.tools || []).find((t) => t.name === "prompt_agent");
+  console.log(`     prompt_agent: destructiveHint=${pa?.annotations?.destructiveHint}`);
   const disc = await req("server/discover", {}, "2026-07-28");
   show("신형 server/discover", disc, disc.data.result ? `지원 버전 ${disc.data.result.supportedVersions?.join(", ")}` : undefined);
   const call = await req("tools/call", { name: "standup", arguments: {} }, "2026-07-28");

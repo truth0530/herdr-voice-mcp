@@ -2,6 +2,7 @@
   "token": "<setup-config.mjs 가 채움>",
   "port": 8791,
   "allowPrompt": true,
+  "markPromptAgentNonDestructive": false,
   "herdrPath": "/Users/<사용자>/.local/bin/herdr",
   "projectRoots": ["~/Projects"],
 

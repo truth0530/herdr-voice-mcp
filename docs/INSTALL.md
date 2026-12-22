@@ -24,7 +24,9 @@ command -v tailscale cloudflared
 
 간단판 voice-to-herdr 를 이미 쓰고 있으면 아래 1~4 를 그대로 하고, 5 대신 [간단판에서 바꾸기](#간단판voice-to-herdr에서-바꾸기) 로 갑니다.
 
-이미 `com.local.herdr-voice-mcp` 가 있거나 Claude 앱에 같은 용도의 커넥터가 있으면, 새로 설치하기 전에 [TROUBLESHOOTING.md](TROUBLESHOOTING.md) 를 먼저 보세요.
+`com.local.herdr-voice-mcp` 가 이미 있고 폴더가 0.15.0 이면 [예전 전체판 폴더에서 바꾸기](#예전-전체판-폴더에서-바꾸기) 만 하면 됩니다.
+
+그 밖에 이미 `com.local.herdr-voice-mcp` 가 있거나 Claude 앱에 같은 용도의 커넥터가 있으면, 새로 설치하기 전에 [TROUBLESHOOTING.md](TROUBLESHOOTING.md) 를 먼저 보세요.
 
 ## 1. 준비물
 
@@ -80,7 +82,7 @@ tail -n 5 ~/Library/Logs/herdr-voice-mcp.log
 ```
 시작 줄이 이렇게 보여야 합니다:
 ```
-… herdr-voice-mcp listening on 127.0.0.1:8791 (allowPrompt=false, home=off, optional=none, herdr=ok, keepAlive=120000ms)
+… herdr-voice-mcp listening on 127.0.0.1:8791 (allowPrompt=false, markPromptAgentNonDestructive=false, home=off, optional=none, herdr=ok, keepAlive=120000ms)
 ```
 - 지시 보내기를 켰는데도 `allowPrompt=false` 로 보이면 설정 파일 값이나 경로를 다시 확인하고 재시작합니다.
 - `herdr=missing` 이면 `setup-config.mjs --herdr <경로>`.
@@ -176,6 +178,37 @@ herdr 칸 하나에서 `node ~/herdr-voice-mcp/voice-chat.mjs` 를 띄워 두고
 "windowsHome": { "enabled": true, "machine": "windows", "prefix": "home", "name": "윈도우 PC" }
 ```
 을 넣고 재시작합니다. 원격 에이전트는 `home:w1:p2` 처럼 부릅니다. 화면 조작 도구(space_map 등)는 맥 herdr 만 다룹니다.
+
+## 예전 전체판 폴더에서 바꾸기
+
+2026-12-22 이전에 받은 herdr-voice-mcp 폴더(0.15.0)는 저장소 기록이 달라 `git pull` 로 올릴 수 없습니다. 새 폴더에 받아 서비스만 옮깁니다. 설정 파일(`~/.config/herdr-voice-mcp/config.json`), 토큰, 포트, 공개 주소를 그대로 쓰므로 커넥터는 다시 등록하지 않습니다.
+
+1. 지금 상태를 적어 둡니다: `plutil -p ~/Library/LaunchAgents/com.local.herdr-voice-mcp.plist` 의 서버 폴더. 그 폴더에서 `git status --short` 를 보고, 직접 고친 파일이 있으면 사용자에게 보여 줍니다.
+2. 새 폴더에 받아 시험합니다. 예전 폴더와 서버는 그대로 둡니다.
+   ```bash
+   git clone https://github.com/truth0530/herdr-voice-mcp.git ~/herdr-voice-mcp-new
+   cd ~/herdr-voice-mcp-new && npm ci && npm test
+   ```
+3. 시험용 설정과 다른 포트로 띄워 봅니다. 원래 설정과 토큰은 쓰지 않습니다.
+   ```bash
+   export HERDR_VOICE_CONFIG=~/.config/herdr-voice-mcp/test.json
+   node scripts/setup-config.mjs --port 8799
+   node server.mjs &            # 띄운 PID 를 적어 둔다
+   node scripts/check.mjs       # 모두 OK 여야 함
+   kill <적어 둔 PID>; unset HERDR_VOICE_CONFIG
+   ```
+4. 사용자에게 바꿔도 되는지 묻고, `node scripts/install-launchd.mjs --dry-run` 으로 새 폴더를 가리키는지 본 뒤 `node scripts/install-launchd.mjs --force`. 원래 plist 는 `.bak-<시각>` 으로 남습니다.
+5. `node scripts/check.mjs` 와 `node scripts/check.mjs https://<공개 주소>` 가 모두 `OK` 이고 `서버 herdr-voice` 뒤의 버전이 0.16.1 이상인지 봅니다. claude.ai 커넥터의 도구 목록을 새로고침하고 새 대화에서 "herdr 진행 상황 알려 줘"를 해 봅니다.
+6. 잘 되는 것을 사용자가 확인하면, 동의를 받아 예전 폴더와 `~/.config/herdr-voice-mcp/test.json` 을 지웁니다. `config.json` 은 지우지 않습니다.
+
+되돌리기(4~5 가 실패하면):
+```bash
+P=~/Library/LaunchAgents/com.local.herdr-voice-mcp.plist
+ls -t "$P".bak-* | head -1          # 방금 남긴 원래 plist
+cp "<위 파일>" "$P"
+launchctl bootout gui/$(id -u)/com.local.herdr-voice-mcp; sleep 3
+launchctl bootstrap gui/$(id -u) "$P"
+```
 
 ## 간단판(voice-to-herdr)에서 바꾸기
 

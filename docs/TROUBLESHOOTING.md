@@ -31,13 +31,13 @@ Claude 는 서버가 돌려준 문구를 자기 말로 바꿔 전하므로, 실�
 2. **값의 모양.** `"allowPrompt": true` (따옴표 없음). 문자열 `"true"` 도 이 서버는 받아 주지만 시작 로그에 경고가 남습니다. `True`, `"yes"`, `1` 은 꺼짐으로 읽습니다. JSON 이 깨져 있으면 서버가 시작하지 못하고 로그에 SyntaxError 가 찍힙니다: `node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' ~/.config/herdr-voice-mcp/config.json`
 3. **재시작했는가, 그리고 시작 로그가 바뀌었는가.** `launchctl kickstart -k gui/$(id -u)/com.local.herdr-voice-mcp` 뒤 `tail -n 3 ~/Library/Logs/herdr-voice-mcp.log` 의 마지막 `listening … (allowPrompt=true, …)` 줄을 확인합니다. 이 줄이 새로 찍히지 않았다면 재시작이 안 된 것입니다.
 4. **포트를 다른 프로세스가 잡고 있지 않은가.** 예전에 터미널에서 손으로 띄운 `node server.mjs` 가 남아 있으면 그쪽(옛 설정)이 계속 응답하고, launchd 가 띄운 서버는 `포트 8791 를 이미 다른 프로그램이 쓰고 있습니다.` 를 로그에 남기고 3초마다 다시 죽습니다. `lsof -nP -iTCP:8791 -sTCP:LISTEN` 의 PID 와 `launchctl print … | grep pid` 가 다르면 그 PID 를 끄고(`kill <PID>`) 재시작합니다.
-5. **공개 주소가 이 서버를 가리키는가.** `tailscale funnel status` 의 `proxy http://127.0.0.1:<포트>` 또는 Cloudflare `config.yml` 의 `service:` 포트가 설정의 `port`(기본 8791)와 같아야 합니다. 다른 서버(예: 8765)를 가리키면 이 서버 설정을 아무리 고쳐도 소용없습니다. `node scripts/check.mjs https://<공개 주소>` 의 `서버 herdr-voice 0.16.0` 표시로 확인합니다.
+5. **공개 주소가 이 서버를 가리키는가.** `tailscale funnel status` 의 `proxy http://127.0.0.1:<포트>` 또는 Cloudflare `config.yml` 의 `service:` 포트가 설정의 `port`(기본 8791)와 같아야 합니다. 다른 서버(예: 8765)를 가리키면 이 서버 설정을 아무리 고쳐도 소용없습니다. `node scripts/check.mjs https://<공개 주소>` 의 `서버 herdr-voice 0.16.1` 표시로 확인합니다.
 6. **claude.ai 가 이 서버를 부르고 있는가.** 음성으로 한 번 시킨 뒤 `grep Claude-User ~/Library/Logs/herdr-voice-mcp.log | tail -3`. 아무 줄도 없으면 요청이 이 서버에 오지 않은 것입니다(커넥터 URL, 터널 확인). `-> 404` 이고 `bad-path /mcp/<64자,토큰불일치>` 면 커넥터 주소의 토큰이 옛 토큰입니다(`show-url.mjs` 로 다시 만들어 커넥터를 다시 등록).
 
 ### claude.ai 쪽 원인
 
 - **도구 권한이 차단(Never)** 이면 Claude 가 "그 도구를 쓸 수 없다"고 답합니다. 설정 → 커넥터 → 이 커넥터 → 도구별 권한을 확인합니다.
-- **음성 모드의 허용 창.** 음성 모드는 쓰기 도구(`prompt_agent`, `pane_label` 등)를 부를 때마다 허용 창을 띄울 수 있습니다. "항상 허용"으로 해 둬도 다시 묻는 경우가 보고돼 있습니다. 허용을 누르지 않거나 놓치면 보내지 않습니다.
+- **음성 모드의 허용 창.** 음성 모드는 쓰기 도구(`prompt_agent`, `pane_label` 등)를 부를 때마다 허용 창을 띄울 수 있습니다. "항상 허용"으로 해 둬도 다시 묻는 경우가 보고돼 있습니다. 허용을 누르지 않거나 놓치면 보내지 않습니다. 줄이는 설정과 위험은 README 의 "지시를 보낼 때마다 승인 창이 뜰 때"를 봅니다.
 - **도구 목록이 옛것.** 설정을 바꿔 도구가 늘었으면 커넥터 상세에서 새로고침하거나, 연결을 끊었다가 다시 연결합니다. 새 채팅에서 시험합니다.
 - **커넥터가 대화에서 꺼져 있음.** 채팅 입력창의 도구(+) 메뉴에서 그 커넥터가 켜져 있는지.
 - **휴대폰 마이크 권한·음성 모드.** 음성 자체가 안 들어가면 서버 문제가 아닙니다. iPhone 설정 → Claude → 마이크 허용, 앱 최신 버전, 음성 모드 진입 후 말이 글자로 잡히는지 먼저 봅니다.

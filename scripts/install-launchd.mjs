@@ -46,9 +46,10 @@ if (strangers.length) {
   console.error("예전에 손으로 띄운 서버라면 그 PID 를 끄거나, setup-config.mjs --port 로 다른 포트를 고르세요.");
   process.exit(1);
 }
+let bak = "";
 if (existsSync(PLIST)) {
   if (!force) { console.error(`${PLIST} 가 이미 있습니다. 바꾸려면 --force (원래 파일은 .bak 으로 남김).`); process.exit(1); }
-  const bak = `${PLIST}.bak-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+  bak = `${PLIST}.bak-${new Date().toISOString().replace(/[:.]/g, "-")}`;
   copyFileSync(PLIST, bak);
   console.log(`원래 plist 보관: ${bak}`);
 }
@@ -56,8 +57,21 @@ mkdirSync(dirname(PLIST), { recursive: true });
 mkdirSync(dirname(LOG), { recursive: true });
 writeFileSync(PLIST, plist);
 execFileSync("plutil", ["-lint", PLIST], { stdio: "inherit" });
-if (loaded.status === 0) spawnSync("launchctl", ["bootout", `gui/${uid}/${LABEL}`], { stdio: "inherit" });
-execFileSync("launchctl", ["bootstrap", `gui/${uid}`, PLIST], { stdio: "inherit" });
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+if (loaded.status === 0) {
+  spawnSync("launchctl", ["bootout", `gui/${uid}/${LABEL}`], { stdio: "inherit" });
+  // bootout 은 서버가 다 꺼지기 전에 돌아온다. 완전히 내려간 뒤 올려야 bootstrap 이 실패하지 않는다.
+  for (let i = 0; i < 40 && spawnSync("launchctl", ["print", `gui/${uid}/${LABEL}`]).status === 0; i++) sleep(250);
+}
+let up = false;
+for (let i = 0; i < 5 && !up; i++) {
+  if (i) sleep(1000);
+  up = spawnSync("launchctl", ["bootstrap", `gui/${uid}`, PLIST], { stdio: "inherit" }).status === 0;
+}
+if (!up) {
+  console.error(`서버를 올리지 못했습니다. ${bak ? `되돌리기: cp "${bak}" "${PLIST}" && ` : "다시 시도: "}launchctl bootstrap gui/${uid} "${PLIST}"`);
+  process.exit(1);
+}
 console.log(`설치했습니다: ${PLIST}`);
 console.log(`로그: tail -n 20 ${LOG}   (시작 줄의 allowPrompt=… 값을 확인)`);
 console.log(`재시작: launchctl kickstart -k gui/${uid}/${LABEL}`);
