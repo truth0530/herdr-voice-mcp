@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  macOS LaunchAgent 템플릿. 아래 자리 표시 네 개를 실제 값으로 바꿔
+  ~/Library/LaunchAgents/com.local.herdr-voice-mcp.plist 로 저장한다
+  (scripts/install-launchd.mjs 가 이 일을 대신 해 준다).
+  - __NODE__   `command -v node` 의 전체 경로(nvm 이면 버전 폴더까지 들어간 경로)
+  - __REPO__   이 저장소 폴더의 전체 경로
+  - __LOG__    예: /Users/<사용자>/Library/Logs/herdr-voice-mcp.log
+  - __PATH__   herdr·node·claude 가 들어 있는 폴더들. 예: /Users/<사용자>/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+  launchd 는 로그인 셸의 PATH 를 읽지 않는다.
+  설정 파일을 기본 위치(~/.config/herdr-voice-mcp/config.json)가 아닌 곳에 두려면
+  EnvironmentVariables 에 HERDR_VOICE_CONFIG 를 더한다.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.local.herdr-voice-mcp</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__NODE__</string>
+		<string>__REPO__/server.mjs</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__REPO__</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>__PATH__</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>3</integer>
+	<key>StandardOutPath</key>
+	<string>__LOG__</string>
+	<key>StandardErrorPath</key>
+	<string>__LOG__</string>
+</dict>
+</plist>

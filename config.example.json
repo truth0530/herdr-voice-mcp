@@ -1,0 +1,25 @@
+{
+  "token": "<setup-config.mjs 가 채움>",
+  "port": 8791,
+  "allowPrompt": true,
+  "herdrPath": "/Users/<사용자>/.local/bin/herdr",
+  "projectRoots": ["~/Projects"],
+
+  "windowsHome": { "enabled": false, "machine": "windows", "prefix": "home", "name": "윈도우 PC", "sshHost": "" },
+
+  "ovis": { "enabled": false, "url": "http://127.0.0.1:7317" },
+  "lidguard": { "enabled": false, "path": "/Applications/<앱>.app/Contents/MacOS/lidguard" },
+  "allowSleepExtend": false,
+  "allowSleepStop": false,
+  "allowWifi": false,
+  "extensions": [],
+
+  "refresh": { "enabled": true, "exclude": [] },
+  "notice": { "enabled": true },
+  "focus": { "enabled": true },
+  "layout": { "enabled": true },
+  "typed": { "enabled": true },
+
+  "standupBudgetMs": 4000,
+  "readBudgetMs": 4000
+}

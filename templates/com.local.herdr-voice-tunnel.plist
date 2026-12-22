@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Cloudflare 이름 있는 터널을 상시 실행하는 LaunchAgent 템플릿(선택).
+  자리 표시를 바꿔 ~/Library/LaunchAgents/com.local.herdr-voice-tunnel.plist 로 저장한다.
+  - __CLOUDFLARED__  `command -v cloudflared` 의 전체 경로(예: /opt/homebrew/bin/cloudflared)
+  - __TUNNEL_CONFIG__ config.yml 전체 경로(예: /Users/<사용자>/.config/herdr-voice-tunnel/config.yml)
+  - __LOG__          예: /Users/<사용자>/Library/Logs/herdr-voice-tunnel.log
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.local.herdr-voice-tunnel</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__CLOUDFLARED__</string>
+		<string>--config</string>
+		<string>__TUNNEL_CONFIG__</string>
+		<string>--no-autoupdate</string>
+		<string>tunnel</string>
+		<string>run</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>5</integer>
+	<key>StandardOutPath</key>
+	<string>__LOG__</string>
+	<key>StandardErrorPath</key>
+	<string>__LOG__</string>
+</dict>
+</plist>
