@@ -198,7 +198,7 @@ herdr 칸 하나에서 `node ~/herdr-voice-mcp/voice-chat.mjs` 를 띄워 두고
    kill <적어 둔 PID>; unset HERDR_VOICE_CONFIG
    ```
 4. 사용자에게 바꿔도 되는지 묻고, `node scripts/install-launchd.mjs --dry-run` 으로 새 폴더를 가리키는지 본 뒤 `node scripts/install-launchd.mjs --force`. 원래 plist 는 `.bak-<시각>` 으로 남습니다.
-5. `node scripts/check.mjs` 와 `node scripts/check.mjs https://<공개 주소>` 가 모두 `OK` 이고 `서버 herdr-voice` 뒤의 버전이 0.17.0 이상인지 봅니다. claude.ai 커넥터의 도구 목록을 새로고침하고 새 대화에서 "herdr 진행 상황 알려 줘"를 해 봅니다.
+5. `node scripts/check.mjs` 와 `node scripts/check.mjs https://<공개 주소>` 가 모두 `OK` 이고 `서버 herdr-voice` 뒤의 버전이 0.18.0 이상인지 봅니다. claude.ai 커넥터의 도구 목록을 새로고침하고 새 대화에서 "herdr 진행 상황 알려 줘"를 해 봅니다.
 6. 잘 되는 것을 사용자가 확인하면, 동의를 받아 예전 폴더와 `~/.config/herdr-voice-mcp/test.json` 을 지웁니다. `config.json` 은 지우지 않습니다.
 
 되돌리기(4~5 가 실패하면):

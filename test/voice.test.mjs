@@ -304,6 +304,11 @@ test("e2e: Claude modern discovery and tool calls", async () => {
     // 2026-12-21: 시크릿 대화에서도 들어가도록 규칙을 도구 결과·도구 이름에 넣었다.
     assert.match(await call("standup", {}, version), /도구 목록부터 찾을 것[\s\S]*남은 항목/);
     assert.match(await call("needs_me", {}, version), /watch_realtime/);
+    // 2,048자 뒤를 잘라 읽는 앱이 있다고 알려져 있다. 추가 모듈 줄이 붙을 자리를 남긴다.
+    const rules = (await request("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "1" } })).result.instructions;
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) assert.match(rules, new RegExp(`^${n}\\) `, "m"));
+    assert.ok(rules.length <= 1850, `규칙 ${rules.length}자`);
+    for (const t of tools.result.tools) assert.ok(t.description.length <= 2000, t.name);
     const names = tools.result.tools.map((t) => t.name);
     assert.ok(names.includes("watch_realtime") && names.includes("wait_needs_me"));
     assert.ok(names.includes("open_items"));
