@@ -56,6 +56,9 @@ export function choicesOf(card) {
   return { permission, allowed: allowed.map((o, i) => ({ ...o, number: i + 1 })), hidden: real.length - allowed.length };
 }
 
+// 확인을 물은 뒤 들은 대답이 하지 말라는 말인지
+const SAID_NO_RE = /^\s*(?:아니|싫|잠깐|잠시만|취소|그만|멈춰|안\s?돼|하지\s?마|no\b)|하지\s?(?:마|말)|실행하지|취소해/i;
+export const saysNo = (words) => SAID_NO_RE.test(words);
 export const risksOf = (text) => RISKS.filter(([, re]) => re.test(text)).map(([name]) => name);
 
 export function createApprove({

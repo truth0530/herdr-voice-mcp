@@ -1,6 +1,6 @@
 {
   "name": "herdr-voice-mcp",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "private": true,
   "description": "Claude 앱(음성·글자) 커스텀 커넥터로 herdr 안의 코딩 에이전트를 조회·지시·정리하는 원격 MCP 서버 (macOS)",
   "type": "module",

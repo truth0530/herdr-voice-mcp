@@ -72,3 +72,48 @@ test("기본 도구와 이름이 겹치면 기본 도구가 이긴다", async ()
     assert.match(r.result.content[0].text, /에이전트 0개/);
   });
 });
+
+const TWO_STEP = `export default { api: 1, name: "two", tools: { two_check: { quiet: true }, two_run: { quiet: true, noRetry: true, deadlineMs: 1500 } },
+  setup({ options, host }) { return options.off ? { off: "꺼 둠" } : { made: 0, has: Object.keys(host).sort().join(","), no: host.saysNo("하지 마") }; },
+  register({ server, text, state }) {
+    server.registerTool("two_check", { description: "시험", inputSchema: {} }, async () => text(String(++state.made) + " " + state.has + " " + state.no));
+    server.registerTool("two_run", { description: "시험", inputSchema: {} }, () => new Promise(() => {}));
+  } };`;
+
+test("setup 은 한 번만 불리고 요청 사이에 기억하며, 마감과 '다시 부르지 않기'를 모듈이 정한다", async () => {
+  await withServer([TWO_STEP, GOOD], {}, async ({ post, getLog }) => {
+    const check = async () => (await post(`/mcp/${TOKEN}`, "tools/call", { name: "two_check", arguments: {} })).result.content[0].text;
+    assert.equal(await check(), "1 allowPrompt,herdr,redact,risks,saysNo,screen true");
+    assert.match(await check(), /^2 /);
+    const t0 = Date.now();
+    await post(`/mcp/${TOKEN}`, "tools/call", { name: "two_run", arguments: {} }).catch(() => {}); // 끊긴 답은 빈 글로 올 수 있다
+    assert.ok(Date.now() - t0 < 5000);
+    assert.match(getLog(), /deadline 1500ms exceeded/);
+    const rules = (await post(`/mcp/${TOKEN}`, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "1" } })).result.instructions;
+    assert.match(rules, /추가 모듈 도구 two_run·sample_echo은\(는\) 응답이 없어도/, "밝히지 않은 모듈의 도구는 다시 부르지 않는 쪽으로");
+  });
+});
+
+test("setup 이 off 를 돌려주거나 던지거나 끝나지 않으면 그 모듈만 빠진다", async () => {
+  const bad = TWO_STEP.replace('name: "two"', 'name: "bad"').replace(/setup\([^]*?\n/, 'setup() { throw new Error("준비 실패"); },\n');
+  const slow = TWO_STEP.replace('name: "two"', 'name: "slow"').replace(/setup\([^]*?\n/, "setup() { return new Promise(() => {}); },\n");
+  await withServer([TWO_STEP, bad, slow, GOOD], { extensionOptions: { two: { off: true } } }, async ({ tools, getLog }) => {
+    const names = await tools(`/mcp/${TOKEN}`);
+    assert.ok(names.includes("sample_echo") && !names.some((n) => n.startsWith("two_")));
+    assert.match(getLog(), /켜지 않음\(two\): 꺼 둠/);
+    assert.match(getLog(), /건너뜀\(2번째\): 준비 실패/);
+    assert.match(getLog(), /건너뜀\(3번째\): 준비가 5초/);
+  });
+});
+
+test("본체 도구와 이름이 겹친 모듈은 본체 도구의 마감과 소식 붙이기를 바꾸지 못한다", async () => {
+  const { loadExtensions } = await import("../extensions.mjs");
+  const d = mkdtempSync(join(tmpdir(), "hv-ext-"));
+  writeFileSync(join(d, "index.mjs"), TWO_STEP);
+  const x = await loadExtensions({ list: [d], context: { text: String }, host: { saysNo: () => true }, log: () => {} });
+  assert.equal(x.deadlineOf("two_run"), 1500);
+  assert.equal(x.quiet("two_check"), true);
+  x.attach({ registerTool: () => { throw new Error("already registered"); } });
+  assert.equal(x.quiet("two_check"), false);
+  rmSync(d, { recursive: true });
+});

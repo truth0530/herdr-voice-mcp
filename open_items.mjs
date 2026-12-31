@@ -70,11 +70,11 @@ export function createOpenItems({ file = OPEN_ITEMS_FILE, clock = Date.now, gapM
   }
 
   // 다른 도구 결과 끝에 붙일 글. 호출마다 '마지막 호출 시각'을 갱신한다.
-  function footer(name) {
+  function footer(name, quiet = () => false) {
     const now = clock();
     const isNew = !lastCall || now - lastCall > gapMs;
     lastCall = now;
-    if (NO_FOOTER.has(name)) return null;
+    if (NO_FOOTER.has(name) || quiet(name)) return null;
     let items;
     try {
       items = fresh().items;
@@ -86,11 +86,11 @@ export function createOpenItems({ file = OPEN_ITEMS_FILE, clock = Date.now, gapM
     return `(남은 목록 — ${summary(items)}. 지금 일을 처리한 뒤 사용자가 묻지 않아도 남은 항목과 결정 대기를 다시 꺼내 말할 것.)`;
   }
 
-  function attach(server) {
+  function attach(server, { quiet } = {}) {
     const register = server.registerTool.bind(server);
     server.registerTool = (name, config, handler) => register(name, config, async (...x) => {
       const res = await handler(...x);
-      const note = footer(name);
+      const note = footer(name, quiet);
       return note && Array.isArray(res?.content) ? { ...res, content: [...res.content, { type: "text", text: note }] } : res;
     });
   }

@@ -18,7 +18,7 @@ import { extendSleep, formatStatus, MAX_MINUTES, readStatus, stopSleep } from ".
 import { wifi } from "./wifi.mjs";
 import { loadExtensions } from "./extensions.mjs";
 import { createOvis } from "./ovis.mjs";
-import { createApprove } from "./approve.mjs";
+import { createApprove, risksOf, saysNo } from "./approve.mjs";
 import { createRefresh } from "./refresh.mjs";
 import { createNotice } from "./notice.mjs";
 import { createProgress } from "./progress.mjs";
@@ -137,7 +137,11 @@ const needs = createNeeds({ registry, macRun, redactText, promptText: OVIS_ON ? 
 const OPEN_ITEMS_ON = cfg.openItems?.enabled !== false;
 const openItems = createOpenItems({ file: cfg.openItems?.file || OPEN_ITEMS_FILE });
 // 추가 모듈: 설정 extensions 에 적은 폴더만 시작할 때 한 번 불러온다. 실패한 모듈은 건너뛰고 서버는 그대로 뜬다.
-const extensions = await loadExtensions({ list: cfg.extensions, options: cfg.extensionOptions, context: { z, text: (t) => ({ content: [{ type: "text", text: t }] }) } });
+const extensions = await loadExtensions({
+  list: cfg.extensions, options: cfg.extensionOptions,
+  context: { z, text: (t) => ({ content: [{ type: "text", text: t }] }) },
+  host: { allowPrompt: ALLOW_PROMPT, herdr: macRun, screen: control.screen, redact: redactText, risks: risksOf, saysNo },
+});
 
 // 시크릿 대화에서도 매번 들어가도록 규칙을 서버 설명·도구 설명·도구 결과에 함께 넣는다(Claude 메모리에 기대지 않음).
 export const SERVER_INSTRUCTIONS = [
@@ -146,6 +150,7 @@ export const SERVER_INSTRUCTIONS = [
   "2) 출력이 잘려 있으면 '앞이 잘려서 못 봤어요'라고 말하고 끝내지 말 것. read_agent 결과 끝의 안내대로 이어 읽는다: 마지막 답 전체는 source=last, 더 앞 대화는 source=history(필요하면 skip), 화면은 lines=120. 다 읽고 나서 말한다.",
   "3) 문제를 숨기지 말 것: 여러 항목을 보고하다가 '수정 필요·문제 있음·결정 필요·승인 대기'인 항목이 나오면, 단순 나열로 묻지 말고 그 항목들을 맨 앞에 모아 말하거나 그 자리에서 '이것부터 고칠까요?'처럼 대응 기회를 먼저 준다. 결정은 하나씩 받는다.",
   "4) 남은 일을 잊지 말 것: 여러 일을 받았는데 사용자가 중간에 한 항목을 바꾸거나 다른 질문을 하면, 그것을 처리한 뒤 묻지 않아도 '남은 것은 2번, 3번…'처럼 아직 안 다룬 항목과 결정 대기 항목을 다시 꺼내 말한다. 여러 일은 open_items 에 적어 두고(결정이 필요한 것은 kind=decision) 처리할 때마다 done 한다. 도구 결과 끝에 [지난 대화에서 남은 목록]이 붙으면 '지난 목록이 남아 있는데 이어 할까요?'라고 먼저 묻는다.",
+  ...(extensions.noRetry.length ? [`추가 모듈 도구 ${extensions.noRetry.join("·")}은(는) 응답이 없어도 스스로 다시 부르지 말고, 됐는지부터 확인해 사용자에게 말할 것.`] : []),
   "확인 낱말: 은행나무",
 ].join("\n");
 const RULES_LINE = "(규칙: ① 실시간 감시는 watch_realtime/wait_needs_me 로 된다 — '도구가 없다'고 하기 전에 도구 목록부터 찾을 것. ② 출력이 잘리면 read_agent source=last/history 로 이어 읽고 '못 봤다'고 말하지 말 것. ③ 승인 대기·문제·결정 필요 항목은 맨 앞에 말하고 '이것부터 처리할까요?'로 먼저 물을 것. ④ 한 항목을 처리한 뒤엔 남은 항목·결정 대기 항목을 다시 꺼내 말할 것(여러 일은 open_items 에 적어 둠).)";
@@ -197,14 +202,14 @@ function formatStandup({ agents, local, machines }) {
 }
 
 function buildServer(logTiming, signal, fromApp) {
-  const server = new McpServer({ name: "herdr-voice", version: "0.16.1" }, { instructions: SERVER_INSTRUCTIONS });
+  const server = new McpServer({ name: "herdr-voice", version: "0.17.0" }, { instructions: SERVER_INSTRUCTIONS });
   // "그사이 끝난 것"은 Claude 앱에서 온 호출에만 얹는다(로컬 점검 호출이 먼저 써 버리지 않게).
   if (fromApp && notice) {
     if (!noticeStarted) noticeStarted = !!notice.start();
     notice.attach(server);
   }
   // 남은 일·결정 대기 목록: Claude 앱 호출에만 결과 끝에 붙이고 '새 대화' 판단도 그 호출로만 한다.
-  if (fromApp && OPEN_ITEMS_ON) openItems.attach(server);
+  if (fromApp && OPEN_ITEMS_ON) openItems.attach(server, { quiet: extensions.quiet });
   if (OPEN_ITEMS_ON) {
     server.registerTool(
       "open_items",
@@ -595,7 +600,7 @@ function buildServer(logTiming, signal, fromApp) {
 
 // 읽기 전용 서버: 연결 확인과(잠자기 방지 연동 시) 상태 조회만. 쓰기·승인·전송·와이파이·추가 모듈 도구는 등록하지 않는다.
 function buildReadOnlyServer() {
-  const server = new McpServer({ name: "herdr-voice-ro", version: "0.16.1" });
+  const server = new McpServer({ name: "herdr-voice-ro", version: "0.17.0" });
   server.registerTool(
     "relay_ping",
     { description: "이 맥북 중계의 읽기 전용 주소가 연결돼 있는지 확인한다. 아무것도 바꾸지 않는다.", inputSchema: {} },
@@ -691,7 +696,7 @@ const httpServer = http.createServer(async (req, res) => {
   const waitSeconds = Math.min(Number(body?.params?.arguments?.seconds) || WAIT_DEFAULT_S, WAIT_MAX_S);
   const deadlineMs = toolBudget ? toolBudget + 500
     : (tool === "wait_needs_me" || tool === "watch_realtime") ? waitSeconds * 1000 + 15_000
-    : tool === "listen_typed" ? Math.min(Number(body?.params?.arguments?.seconds) || LISTEN_DEFAULT_S, LISTEN_MAX_S) * 1000 + 15_000 : REQUEST_DEADLINE_MS;
+    : tool === "listen_typed" ? Math.min(Number(body?.params?.arguments?.seconds) || LISTEN_DEFAULT_S, LISTEN_MAX_S) * 1000 + 15_000 : extensions.deadlineOf(tool) || REQUEST_DEADLINE_MS;
   const deadline = setTimeout(() => {
     console.error(`${ts()} #${rid} deadline ${deadlineMs}ms exceeded (${what})`);
     if (!res.headersSent) {
